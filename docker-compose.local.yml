@@ -1,0 +1,40 @@
+services:
+  # --- Infrastructure services (Ollama + PostgreSQL) ---
+  # Start with: docker compose -f docker-compose.local.yml up -d
+
+  postgres:
+    image: pgvector/pgvector:pg17
+    container_name: ogham-postgres
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: ogham
+      POSTGRES_PASSWORD: ogham_local
+      POSTGRES_DB: ogham
+    volumes:
+      - ogham-pgdata:/var/lib/postgresql/data
+      - ./sql/schema_postgres.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ogham -d ogham"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: ogham-ollama
+    restart: unless-stopped
+    ports:
+      - "11434:11434"
+    volumes:
+      - ogham-ollama:/root/.ollama
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:11434/api/tags || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  ogham-pgdata:
+  ogham-ollama:
